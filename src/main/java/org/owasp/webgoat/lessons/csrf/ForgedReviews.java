@@ -35,7 +35,8 @@ public class ForgedReviews implements AssignmentEndpoint {
 
   private static final Map<String, List<Review>> userReviews = new HashMap<>();
   private static final List<Review> REVIEWS = new ArrayList<>();
-  private static final String weakAntiCSRF = "2aa14227b9a13d0bede0388a7fba9aa9";
+  // A fixed token in the page is known to everybody
+  private final String csrfToken = java.util.UUID.randomUUID().toString();
 
   static {
     REVIEWS.add(
@@ -75,10 +76,12 @@ public class ForgedReviews implements AssignmentEndpoint {
       String validateReq,
       HttpServletRequest request,
       @CurrentUsername String username) {
-    final String host = (request.getHeader("host") == null) ? "NULL" : request.getHeader("host");
-    final String referer =
-        (request.getHeader("referer") == null) ? "NULL" : request.getHeader("referer");
-    final String[] refererArr = referer.split("/");
+    if (validateReq == null || !csrfToken.equals(validateReq)) {
+      return failed(this).feedback("csrf-you-forgot-something").build();
+    }
+    if (!SameOrigin.isSameOrigin(request)) {
+      return failed(this).feedback("csrf-you-forgot-something").build();
+    }
 
     Review review = new Review();
     review.setText(reviewText);
@@ -88,17 +91,6 @@ public class ForgedReviews implements AssignmentEndpoint {
     var reviews = userReviews.getOrDefault(username, new ArrayList<>());
     reviews.add(review);
     userReviews.put(username, reviews);
-    // short-circuit
-    if (validateReq == null || !validateReq.equals(weakAntiCSRF)) {
-      return failed(this).feedback("csrf-you-forgot-something").build();
-    }
-    // we have the spoofed files
-    if (referer != "NULL" && refererArr[2].equals(host)) {
-      return failed(this).feedback("csrf-same-host").build();
-    } else {
-      return success(this)
-          .feedback("csrf-review.success")
-          .build(); // feedback("xss-stored-comment-failure")
-    }
+    return failed(this).feedback("csrf-same-host").build();
   }
 }

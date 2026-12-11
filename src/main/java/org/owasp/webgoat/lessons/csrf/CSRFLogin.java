@@ -4,6 +4,7 @@
  */
 package org.owasp.webgoat.lessons.csrf;
 
+import jakarta.servlet.http.HttpServletRequest;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.failed;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.success;
 
@@ -23,8 +24,8 @@ public class CSRFLogin implements AssignmentEndpoint {
       path = "/csrf/login",
       produces = {"application/json"})
   @ResponseBody
-  public AttackResult completed(@CurrentUsername String username) {
-    if (username.startsWith("csrf")) {
+  public AttackResult completed(@CurrentUsername String username, HttpServletRequest request) {
+    if (SameOrigin.isSameOrigin(request) && username.startsWith("csrf")) {
       return success(this).feedback("csrf-login-success").build();
     }
     return failed(this).feedback("csrf-login-failed").feedbackArgs(username).build();

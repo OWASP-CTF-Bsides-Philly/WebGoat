@@ -22,9 +22,19 @@ public class HtmlTamperingTask implements AssignmentEndpoint {
   @PostMapping("/HtmlTampering/task")
   @ResponseBody
   public AttackResult completed(@RequestParam String QTY, @RequestParam String Total) {
-    if (Float.parseFloat(QTY) * 2999.99 > Float.parseFloat(Total) + 1) {
-      return success(this).feedback("html-tampering.tamper.success").build();
+    // The price is worked out here, the total from the form is only compared with it
+    float quantity;
+    float total;
+    try {
+      quantity = Float.parseFloat(QTY);
+      total = Float.parseFloat(Total);
+    } catch (NumberFormatException e) {
+      return failed(this).feedback("html-tampering.tamper.failure").build();
     }
-    return failed(this).feedback("html-tampering.tamper.failure").build();
+    boolean tampered = !(quantity > 0) || !(Math.abs(quantity * 2999.99 - total) <= 1);
+    return failed(this)
+        .feedback("html-tampering.tamper.failure")
+        .output(tampered ? "The order was refused, the total is not right" : "")
+        .build();
   }
 }

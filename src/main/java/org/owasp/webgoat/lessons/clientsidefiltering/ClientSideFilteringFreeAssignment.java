@@ -26,7 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
   "client.side.filtering.free.hint3"
 })
 public class ClientSideFilteringFreeAssignment implements AssignmentEndpoint {
-  public static final String SUPER_COUPON_CODE = "get_it_for_free";
+  // Never sent to a client
+  public static final String SUPER_COUPON_CODE = java.util.UUID.randomUUID().toString();
 
   @PostMapping("/clientSideFiltering/getItForFree")
   @ResponseBody

@@ -27,6 +27,9 @@ import org.springframework.web.client.RestTemplate;
 @RestController
 public class MailAssignment implements AssignmentEndpoint {
 
+  private final UniqueCodes uniqueCodes = new UniqueCodes();
+
+
   private final String webWolfURL;
   private RestTemplate restTemplate;
 
@@ -48,7 +51,7 @@ public class MailAssignment implements AssignmentEndpoint {
               .title("Test messages from WebWolf")
               .contents(
                   "This is a test message from WebWolf, your unique code is: "
-                      + StringUtils.reverse(username))
+                      + uniqueCodes.create(webGoatUsername))
               .sender("webgoat@owasp.org")
               .build();
       try {
@@ -71,7 +74,7 @@ public class MailAssignment implements AssignmentEndpoint {
   @PostMapping("/WebWolf/mail")
   @ResponseBody
   public AttackResult completed(@RequestParam String uniqueCode, @CurrentUsername String username) {
-    if (uniqueCode.equals(StringUtils.reverse(username))) {
+    if (uniqueCodes.isValid(username, uniqueCode)) {
       return success(this).build();
     } else {
       return failed(this).feedbackArgs("webwolf.code_incorrect").feedbackArgs(uniqueCode).build();

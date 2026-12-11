@@ -52,16 +52,12 @@ public class CSRFFeedback implements AssignmentEndpoint {
       objectMapper.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
       objectMapper.readValue(feedback.getBytes(), Map.class);
     } catch (IOException e) {
-      return failed(this).feedback(ExceptionUtils.getStackTrace(e)).build();
+      return failed(this).build();
     }
-    boolean correctCSRF =
-        requestContainsWebGoatCookie(request.getCookies())
-            && request.getContentType().contains(MediaType.TEXT_PLAIN_VALUE);
-    correctCSRF &= hostOrRefererDifferentHost(request);
-    if (correctCSRF) {
-      String flag = UUID.randomUUID().toString();
-      userSessionData.setValue("csrf-feedback", flag);
-      return success(this).feedback("csrf-feedback-success").feedbackArgs(flag).build();
+    MediaType type = MediaType.parseMediaType(request.getContentType());
+    if (!MediaType.APPLICATION_JSON.isCompatibleWith(type) || !SameOrigin.isSameOrigin(request)) {
+      // A form or text post from another site
+      return failed(this).feedback("csrf-you-forgot-something").build();
     }
     return failed(this).build();
   }

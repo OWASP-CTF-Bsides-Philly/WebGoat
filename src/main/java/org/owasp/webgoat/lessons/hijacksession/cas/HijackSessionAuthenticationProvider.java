@@ -31,7 +31,13 @@ public class HijackSessionAuthenticationProvider implements AuthenticationProvid
 
   private static final DoublePredicate PROBABILITY_DOUBLE_PREDICATE = pr -> pr < 0.75;
   private static final Supplier<String> GENERATE_SESSION_ID =
-      () -> ++id + "-" + Instant.now().toEpochMilli();
+      () ->
+          ++id
+              + "-"
+              + Instant.now().toEpochMilli()
+              // the first two parts can be predicted, this one can not
+              + "-"
+              + java.util.UUID.randomUUID().toString().replace("-", "");
   public static final Supplier<Authentication> AUTHENTICATION_SUPPLIER =
       () -> Authentication.builder().id(GENERATE_SESSION_ID.get()).build();
 

@@ -5,9 +5,12 @@
 package org.owasp.webgoat.lessons.spoofcookie.encoders;
 
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.Base64;
-import org.apache.commons.lang3.RandomStringUtils;
-import org.springframework.security.crypto.codec.Hex;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 /***
  *
@@ -17,54 +20,51 @@ import org.springframework.security.crypto.codec.Hex;
 
 public class EncDec {
 
-  // PoC: weak encoding method
+  private static final byte[] KEY = new byte[32];
 
-  private static final String SALT = RandomStringUtils.randomAlphabetic(10);
+  static {
+    new SecureRandom().nextBytes(KEY);
+  }
 
   private EncDec() {}
 
+  /** Returns the value together with a signature which only this server can make. */
   public static String encode(final String value) {
     if (value == null) {
       return null;
     }
-
-    String encoded = value.toLowerCase() + SALT;
-    encoded = revert(encoded);
-    encoded = hexEncode(encoded);
-    return base64Encode(encoded);
+    String user = value.toLowerCase();
+    byte[] payload = user.getBytes(StandardCharsets.UTF_8);
+    byte[] signature = sign(payload);
+    byte[] cookie = new byte[signature.length + payload.length];
+    System.arraycopy(signature, 0, cookie, 0, signature.length);
+    System.arraycopy(payload, 0, cookie, signature.length, payload.length);
+    return Base64.getEncoder().encodeToString(cookie);
   }
 
   public static String decode(final String encodedValue) throws IllegalArgumentException {
     if (encodedValue == null) {
       return null;
     }
-
-    String decoded = base64Decode(encodedValue);
-    decoded = hexDecode(decoded);
-    decoded = revert(decoded);
-    return decoded.substring(0, decoded.length() - SALT.length());
+    byte[] cookie = Base64.getDecoder().decode(encodedValue);
+    if (cookie.length <= 32) {
+      throw new IllegalArgumentException("Invalid cookie");
+    }
+    byte[] signature = java.util.Arrays.copyOfRange(cookie, 0, 32);
+    byte[] payload = java.util.Arrays.copyOfRange(cookie, 32, cookie.length);
+    if (!MessageDigest.isEqual(signature, sign(payload))) {
+      throw new IllegalArgumentException("Invalid cookie");
+    }
+    return new String(payload, StandardCharsets.UTF_8);
   }
 
-  private static String revert(final String value) {
-    return new StringBuilder(value).reverse().toString();
-  }
-
-  private static String hexEncode(final String value) {
-    char[] encoded = Hex.encode(value.getBytes(StandardCharsets.UTF_8));
-    return new String(encoded);
-  }
-
-  private static String hexDecode(final String value) {
-    byte[] decoded = Hex.decode(value);
-    return new String(decoded);
-  }
-
-  private static String base64Encode(final String value) {
-    return Base64.getEncoder().encodeToString(value.getBytes());
-  }
-
-  private static String base64Decode(final String value) {
-    byte[] decoded = Base64.getDecoder().decode(value.getBytes());
-    return new String(decoded);
+  private static byte[] sign(byte[] payload) {
+    try {
+      Mac mac = Mac.getInstance("HmacSHA256");
+      mac.init(new SecretKeySpec(KEY, "HmacSHA256"));
+      return mac.doFinal(payload);
+    } catch (GeneralSecurityException e) {
+      throw new IllegalStateException(e);
+    }
   }
 }

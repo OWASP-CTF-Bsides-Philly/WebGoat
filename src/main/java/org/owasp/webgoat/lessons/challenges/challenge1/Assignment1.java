@@ -6,7 +6,6 @@ package org.owasp.webgoat.lessons.challenges.challenge1;
 
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.failed;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.success;
-import static org.owasp.webgoat.lessons.challenges.SolutionConstants.PASSWORD;
 
 import org.owasp.webgoat.container.assignments.AssignmentEndpoint;
 import org.owasp.webgoat.container.assignments.AttackResult;
@@ -18,6 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class Assignment1 implements AssignmentEndpoint {
+
+  // Not derived from anything that is served to visitors
+  private static final String ADMIN_PASSWORD = java.util.UUID.randomUUID().toString();
 
   private final Flags flags;
 
@@ -31,9 +33,7 @@ public class Assignment1 implements AssignmentEndpoint {
     boolean ipAddressKnown = true;
     boolean passwordCorrect =
         "admin".equals(username)
-            && PASSWORD
-                .replace("1234", String.format("%04d", ImageServlet.PINCODE))
-                .equals(password);
+            && ADMIN_PASSWORD.equals(password);
     if (passwordCorrect && ipAddressKnown) {
       return success(this).feedback("challenge.solved").feedbackArgs(flags.getFlag(1)).build();
     } else if (passwordCorrect) {

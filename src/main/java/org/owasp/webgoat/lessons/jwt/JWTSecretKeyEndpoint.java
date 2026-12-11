@@ -31,6 +31,20 @@ import org.springframework.web.bind.annotation.RestController;
 @AssignmentHints({"jwt-secret-hint1", "jwt-secret-hint2", "jwt-secret-hint3"})
 public class JWTSecretKeyEndpoint implements AssignmentEndpoint {
 
+  private static final int MAX_TOKENS = 1000;
+
+  // The tokens which were really given out by this server
+  private final java.util.Set<String> issuedTokens =
+      java.util.Collections.synchronizedSet(
+          java.util.Collections.newSetFromMap(
+              new java.util.LinkedHashMap<>() {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, Boolean> eldest) {
+                  return size() > MAX_TOKENS;
+                }
+              }));
+
+
   public static final String[] SECRETS = {
     "victory", "business", "available", "shipping", "washington"
   };
@@ -43,7 +57,8 @@ public class JWTSecretKeyEndpoint implements AssignmentEndpoint {
   @RequestMapping(path = "/JWT/secret/gettoken", produces = MediaType.TEXT_HTML_VALUE)
   @ResponseBody
   public String getSecretToken() {
-    return Jwts.builder()
+    String token =
+        Jwts.builder()
         .setIssuer("WebGoat Token Builder")
         .setAudience("webgoat.org")
         .setIssuedAt(Calendar.getInstance().getTime())
@@ -54,12 +69,18 @@ public class JWTSecretKeyEndpoint implements AssignmentEndpoint {
         .claim("Role", new String[] {"Manager", "Project Administrator"})
         .signWith(SignatureAlgorithm.HS256, JWT_SECRET)
         .compact();
+    issuedTokens.add(token);
+    return token;
   }
 
   @PostMapping("/JWT/secret")
   @ResponseBody
   public AttackResult login(@RequestParam String token) {
     try {
+      // The secret is a dictionary word, so a valid signature alone is no proof
+      if (!issuedTokens.contains(token)) {
+        return failed(this).feedback("jwt-invalid-token").build();
+      }
       Jwt jwt = Jwts.parser().setSigningKey(JWT_SECRET).parseClaimsJws(token);
       Claims claims = (Claims) jwt.getBody();
       if (!claims.keySet().containsAll(expectedClaims)) {

@@ -15,10 +15,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class InsecureLoginTask implements AssignmentEndpoint {
 
+  // The old password was sent in clear text and has been replaced
+  private static final String PASSWORD = java.util.UUID.randomUUID().toString();
+
+
   @PostMapping("/InsecureLogin/task")
   @ResponseBody
   public AttackResult completed(@RequestParam String username, @RequestParam String password) {
-    if ("CaptainJack".equals(username) && "BlackPearl".equals(password)) {
+    if ("CaptainJack".equals(username) && PASSWORD.equals(password)) {
       return success(this).build();
     }
     return failed(this).build();

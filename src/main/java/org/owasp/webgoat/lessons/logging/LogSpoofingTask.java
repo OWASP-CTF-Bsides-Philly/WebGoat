@@ -24,13 +24,9 @@ public class LogSpoofingTask implements AssignmentEndpoint {
     if (Strings.isEmpty(username)) {
       return failed(this).output(username).build();
     }
-    username = username.replace("\n", "<br/>");
-    if (username.contains("<p>") || username.contains("<div>")) {
-      return failed(this).output("Try to think of something simple ").build();
-    }
-    if (username.indexOf("<br/>") < username.indexOf("admin")) {
-      return success(this).output(username).build();
-    }
-    return failed(this).output(username).build();
+    // One line per entry, and nothing a log viewer would render
+    String entry =
+        org.springframework.web.util.HtmlUtils.htmlEscape(username.replaceAll("[\\p{Cntrl}]", "_"));
+    return failed(this).output(entry).build();
   }
 }

@@ -41,6 +41,8 @@ public class InsecureDeserializationTask implements AssignmentEndpoint {
 
     try (ObjectInputStream ois =
         new ObjectInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(b64token)))) {
+      // No class may be loaded from a token of a visitor, only plain strings
+      ois.setObjectInputFilter(java.io.ObjectInputFilter.Config.createFilter("!*"));
       before = System.currentTimeMillis();
       Object o = ois.readObject();
       if (!(o instanceof VulnerableTaskHolder)) {
