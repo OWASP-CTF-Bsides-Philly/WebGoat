@@ -29,6 +29,9 @@ import org.springframework.web.client.RestTemplate;
  */
 @RestController
 public class SimpleMailAssignment implements AssignmentEndpoint {
+
+  private final org.owasp.webgoat.lessons.webwolfintroduction.UniqueCodes uniqueCodes = new org.owasp.webgoat.lessons.webwolfintroduction.UniqueCodes();
+
   private final String webWolfURL;
   private RestTemplate restTemplate;
 
@@ -49,7 +52,7 @@ public class SimpleMailAssignment implements AssignmentEndpoint {
     String emailAddress = ofNullable(email).orElse("unknown@webgoat.org");
     String username = extractUsername(emailAddress);
 
-    if (username.equals(webGoatUsername) && StringUtils.reverse(username).equals(password)) {
+    if (username.equals(webGoatUsername) && uniqueCodes.isValid(username, password)) {
       return success(this).build();
     } else {
       return failed(this).feedbackArgs("password-reset-simple.password_incorrect").build();
@@ -80,7 +83,7 @@ public class SimpleMailAssignment implements AssignmentEndpoint {
               .time(LocalDateTime.now())
               .contents(
                   "Thanks for resetting your password, your new password is: "
-                      + StringUtils.reverse(username))
+                      + uniqueCodes.create(username))
               .sender("webgoat@owasp.org")
               .build();
       try {

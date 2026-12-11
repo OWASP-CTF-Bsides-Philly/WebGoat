@@ -117,6 +117,8 @@ public class ResetLinkAssignment implements AssignmentEndpoint {
     if (checkIfLinkIsFromTom(form.getResetLink(), username)) {
       usersToTomPassword.put(username, form.getPassword());
     }
+    // A link works once
+    resetLinks.remove(form.getResetLink());
     modelAndView.setViewName(VIEW_FORMATTER.formatted("success"));
     return modelAndView;
   }

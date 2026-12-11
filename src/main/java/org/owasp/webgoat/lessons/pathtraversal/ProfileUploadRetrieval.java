@@ -48,6 +48,8 @@ import org.springframework.web.bind.annotation.RestController;
 })
 @Slf4j
 public class ProfileUploadRetrieval implements AssignmentEndpoint {
+  // Does not follow from the username and is not stored in a file
+  private final String secretToken = java.util.UUID.randomUUID().toString();
   private final File catPicturesDirectory;
 
   public ProfileUploadRetrieval(@Value("${webgoat.server.directory}") String webGoatHomeDirectory) {
@@ -66,14 +68,6 @@ public class ProfileUploadRetrieval implements AssignmentEndpoint {
         log.error("Unable to copy pictures" + e.getMessage());
       }
     }
-    var secretDirectory = this.catPicturesDirectory.getParentFile().getParentFile();
-    try {
-      Files.writeString(
-          secretDirectory.toPath().resolve("path-traversal-secret.jpg"),
-          "You found it submit the SHA-512 hash of your username as answer");
-    } catch (IOException e) {
-      log.error("Unable to write secret in: {}", secretDirectory, e);
-    }
   }
 
   @PostMapping("/PathTraversal/random")
@@ -81,7 +75,7 @@ public class ProfileUploadRetrieval implements AssignmentEndpoint {
   public AttackResult execute(
       @RequestParam(value = "secret", required = false) String secret,
       @CurrentUsername String username) {
-    if (Sha512DigestUtils.shaHex(username).equalsIgnoreCase(secret)) {
+    if (secretToken.equals(secret)) {
       return success(this).build();
     }
     return failed(this).build();
@@ -97,14 +91,12 @@ public class ProfileUploadRetrieval implements AssignmentEndpoint {
     }
     try {
       var id = request.getParameter("id");
+      if (id != null && !id.matches("\\d{1,2}")) {
+        return ResponseEntity.badRequest().body("Unknown picture");
+      }
       var catPicture =
           new File(catPicturesDirectory, (id == null ? RandomUtils.nextInt(1, 11) : id) + ".jpg");
 
-      if (catPicture.getName().toLowerCase().contains("path-traversal-secret.jpg")) {
-        return ResponseEntity.ok()
-            .contentType(MediaType.parseMediaType(MediaType.IMAGE_JPEG_VALUE))
-            .body(FileCopyUtils.copyToByteArray(catPicture));
-      }
       if (catPicture.exists()) {
         return ResponseEntity.ok()
             .contentType(MediaType.parseMediaType(MediaType.IMAGE_JPEG_VALUE))
@@ -113,9 +105,7 @@ public class ProfileUploadRetrieval implements AssignmentEndpoint {
       }
       return ResponseEntity.status(HttpStatus.NOT_FOUND)
           .location(new URI("/PathTraversal/random-picture?id=" + catPicture.getName()))
-          .body(
-              StringUtils.arrayToCommaDelimitedString(catPicture.getParentFile().listFiles())
-                  .getBytes());
+          .build();
     } catch (IOException | URISyntaxException e) {
       log.error("Image not found", e);
     }

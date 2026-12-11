@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class MissingFunctionAC extends Lesson {
 
-  public static final String PASSWORD_SALT_SIMPLE = "DeliberatelyInsecure1234";
-  public static final String PASSWORD_SALT_ADMIN = "DeliberatelyInsecure1235";
+  public static final String PASSWORD_SALT_SIMPLE = java.util.UUID.randomUUID().toString();
+  public static final String PASSWORD_SALT_ADMIN = java.util.UUID.randomUUID().toString();
 
   @Override
   public Category getDefaultCategory() {

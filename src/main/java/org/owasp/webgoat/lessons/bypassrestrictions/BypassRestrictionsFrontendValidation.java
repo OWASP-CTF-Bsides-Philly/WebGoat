@@ -35,30 +35,15 @@ public class BypassRestrictionsFrontendValidation implements AssignmentEndpoint 
     final String regex5 = "^\\d{5}$";
     final String regex6 = "^\\d{5}(-\\d{4})?$";
     final String regex7 = "^[2-9]\\d{2}-?\\d{3}-?\\d{4}$";
-    if (error > 0) {
-      return failed(this).build();
-    }
-    if (field1.matches(regex1)) {
-      return failed(this).build();
-    }
-    if (field2.matches(regex2)) {
-      return failed(this).build();
-    }
-    if (field3.matches(regex3)) {
-      return failed(this).build();
-    }
-    if (field4.matches(regex4)) {
-      return failed(this).build();
-    }
-    if (field5.matches(regex5)) {
-      return failed(this).build();
-    }
-    if (field6.matches(regex6)) {
-      return failed(this).build();
-    }
-    if (field7.matches(regex7)) {
-      return failed(this).build();
-    }
-    return success(this).build();
+    boolean valid =
+        field1.matches(regex1)
+            && field2.matches(regex2)
+            && field3.matches(regex3)
+            && field4.matches(regex4)
+            && field5.matches(regex5)
+            && field6.matches(regex6)
+            && field7.matches(regex7);
+    // Same rules as in the browser, the number of errors the browser counted is not used
+    return failed(this).output(valid ? "" : "The input was refused").build();
   }
 }

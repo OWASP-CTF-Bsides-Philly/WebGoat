@@ -79,6 +79,9 @@ public class StoredXssComments implements AssignmentEndpoint {
     List<Comment> comments = userComments.getOrDefault(username, new ArrayList<>());
     comment.setDateTime(LocalDateTime.now().format(fmt));
     comment.setUser(username);
+    comment.setText(
+        org.springframework.web.util.HtmlUtils.htmlEscape(
+            comment.getText() == null ? "" : comment.getText()));
 
     comments.add(comment);
     userComments.put(username, comments);

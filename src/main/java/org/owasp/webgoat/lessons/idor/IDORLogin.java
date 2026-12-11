@@ -25,6 +25,12 @@ public class IDORLogin implements AssignmentEndpoint {
 
   public IDORLogin(LessonSession lessonSession) {
     this.lessonSession = lessonSession;
+    initIDORInfo();
+  }
+
+  // Passwords may not be short dictionary words that are published in the lesson
+  private static String randomPassword() {
+    return java.util.UUID.randomUUID().toString();
   }
 
   private final Map<String, Map<String, String>> idorUserInfo = new HashMap<>();
@@ -32,13 +38,13 @@ public class IDORLogin implements AssignmentEndpoint {
   public void initIDORInfo() {
 
     idorUserInfo.put("tom", new HashMap<String, String>());
-    idorUserInfo.get("tom").put("password", "cat");
+    idorUserInfo.get("tom").put("password", randomPassword());
     idorUserInfo.get("tom").put("id", "2342384");
     idorUserInfo.get("tom").put("color", "yellow");
     idorUserInfo.get("tom").put("size", "small");
 
     idorUserInfo.put("bill", new HashMap<String, String>());
-    idorUserInfo.get("bill").put("password", "buffalo");
+    idorUserInfo.get("bill").put("password", randomPassword());
     idorUserInfo.get("bill").put("id", "2342388");
     idorUserInfo.get("bill").put("color", "brown");
     idorUserInfo.get("bill").put("size", "large");
@@ -47,7 +53,6 @@ public class IDORLogin implements AssignmentEndpoint {
   @PostMapping("/IDOR/login")
   @ResponseBody
   public AttackResult completed(@RequestParam String username, @RequestParam String password) {
-    initIDORInfo();
 
     if (idorUserInfo.containsKey(username)) {
       if ("tom".equals(username) && idorUserInfo.get("tom").get("password").equals(password)) {

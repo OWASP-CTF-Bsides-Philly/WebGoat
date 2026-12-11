@@ -4,6 +4,9 @@
  */
 package org.owasp.webgoat.lessons.vulnerablecomponents;
 
+import java.util.Set;
+import com.thoughtworks.xstream.mapper.CannotResolveClassException;
+import com.thoughtworks.xstream.mapper.MapperWrapper;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.failed;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.success;
 
@@ -21,9 +24,29 @@ import org.springframework.web.bind.annotation.RestController;
 @AssignmentHints({"vulnerable.hint"})
 public class VulnerableComponentsLesson implements AssignmentEndpoint {
 
+  private static final Set<Class<?>> ALLOWED_TYPES =
+      Set.of(ContactImpl.class, String.class, Integer.class);
+
+
   @PostMapping("/VulnerableComponents/attack1")
   public @ResponseBody AttackResult completed(@RequestParam String payload) {
-    XStream xstream = new XStream();
+    XStream xstream =
+        new XStream() {
+          @Override
+          protected MapperWrapper wrapMapper(MapperWrapper next) {
+            return new MapperWrapper(next) {
+              @Override
+              public Class realClass(String elementName) {
+                // Contacts are all that is expected here
+                Class type = super.realClass(elementName);
+                if (ALLOWED_TYPES.contains(type)) {
+                  return type;
+                }
+                throw new CannotResolveClassException(elementName);
+              }
+            };
+          }
+        };
     xstream.setClassLoader(Contact.class.getClassLoader());
     xstream.alias("contact", ContactImpl.class);
     xstream.ignoreUnknownElements();

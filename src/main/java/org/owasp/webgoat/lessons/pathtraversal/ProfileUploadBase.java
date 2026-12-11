@@ -45,10 +45,15 @@ public class ProfileUploadBase implements AssignmentEndpoint {
       return failed(this).feedback("path-traversal-profile-empty-name").build();
     }
 
+    // Only the last part of the name, so it always ends up in the directory of the user
+    String safeName = new File(fullName.replace('\\', '/')).getName();
+    if (safeName.isEmpty() || safeName.equals(".") || safeName.equals("..")) {
+      return failed(this).feedback("path-traversal-profile-empty-name").build();
+    }
     File uploadDirectory = cleanupAndCreateDirectoryForUser(username);
 
     try {
-      var uploadedFile = new File(uploadDirectory, fullName);
+      var uploadedFile = new File(uploadDirectory, safeName);
       uploadedFile.createNewFile();
       FileCopyUtils.copy(file.getBytes(), uploadedFile);
 

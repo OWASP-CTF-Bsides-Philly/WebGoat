@@ -26,6 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class Servers {
 
+  // A column can't be a bound parameter
+  private static final java.util.Set<String> COLUMNS =
+      java.util.Set.of("id", "hostname", "ip", "mac", "status", "description");
+
   private final LessonDataSource dataSource;
 
   @AllArgsConstructor
@@ -47,6 +51,10 @@ public class Servers {
   @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
   @ResponseBody
   public List<Server> sort(@RequestParam String column) throws Exception {
+    if (!COLUMNS.contains(column)) {
+      throw new org.springframework.web.server.ResponseStatusException(
+          org.springframework.http.HttpStatus.BAD_REQUEST);
+    }
     List<Server> servers = new ArrayList<>();
 
     try (var connection = dataSource.getConnection()) {

@@ -25,21 +25,13 @@ public class BypassRestrictionsFieldRestrictions implements AssignmentEndpoint {
       @RequestParam String checkbox,
       @RequestParam String shortInput,
       @RequestParam String readOnlyInput) {
-    if (select.equals("option1") || select.equals("option2")) {
-      return failed(this).build();
-    }
-    if (radio.equals("option1") || radio.equals("option2")) {
-      return failed(this).build();
-    }
-    if (checkbox.equals("on") || checkbox.equals("off")) {
-      return failed(this).build();
-    }
-    if (shortInput.length() <= 5) {
-      return failed(this).build();
-    }
-    if ("change".equals(readOnlyInput)) {
-      return failed(this).build();
-    }
-    return success(this).build();
+    boolean valid =
+        java.util.Set.of("option1", "option2").contains(select)
+            && java.util.Set.of("option1", "option2").contains(radio)
+            && java.util.Set.of("on", "off").contains(checkbox)
+            && shortInput.length() <= 5
+            && "change".equals(readOnlyInput);
+    // The restrictions of the form are enforced here as well
+    return failed(this).output(valid ? "" : "The input was refused").build();
   }
 }

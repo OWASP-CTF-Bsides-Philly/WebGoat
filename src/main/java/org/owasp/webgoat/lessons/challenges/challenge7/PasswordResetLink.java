@@ -15,12 +15,10 @@ import java.util.Random;
 public class PasswordResetLink {
 
   public String createPasswordReset(String username, String key) {
-    Random random = new Random();
-    if (username.equalsIgnoreCase("admin")) {
-      // Admin has a fix reset link
-      random.setSeed(key.length());
-    }
-    return scramble(random, scramble(random, scramble(random, MD5.getHashString(username))));
+    // Nothing about the link may follow from the username
+    byte[] token = new byte[16];
+    new java.security.SecureRandom().nextBytes(token);
+    return java.util.HexFormat.of().formatHex(token);
   }
 
   public static String scramble(Random random, String inputString) {

@@ -84,7 +84,8 @@ public class SecurityQuestionAssignment implements AssignmentEndpoint {
     if (answer.isPresent()) {
       triedQuestions.incr(question);
       if (triedQuestions.isComplete()) {
-        return success(this).output("<b>" + answer + "</b>").build();
+        // Answers to such questions can be found or guessed, so they never identify a user
+        return informationMessage(this).feedback("password-questions-one-successful").build();
       }
     }
     return informationMessage(this)

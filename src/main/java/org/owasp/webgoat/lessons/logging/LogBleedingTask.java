@@ -22,15 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class LogBleedingTask implements AssignmentEndpoint {
-
-  private static final Logger log = LoggerFactory.getLogger(LogBleedingTask.class);
   private final String password;
 
   public LogBleedingTask() {
     this.password = UUID.randomUUID().toString();
-    log.info(
-        "Password for admin: {}",
-        Base64.getEncoder().encodeToString(password.getBytes(StandardCharsets.UTF_8)));
   }
 
   @PostMapping("/LogSpoofing/log-bleeding")
