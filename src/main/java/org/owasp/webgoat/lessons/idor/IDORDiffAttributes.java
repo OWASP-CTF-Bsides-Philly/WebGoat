@@ -10,6 +10,7 @@ import static org.owasp.webgoat.container.assignments.AttackResultBuilder.succes
 import org.owasp.webgoat.container.assignments.AssignmentEndpoint;
 import org.owasp.webgoat.container.assignments.AssignmentHints;
 import org.owasp.webgoat.container.assignments.AttackResult;
+import org.owasp.webgoat.container.session.LessonSession;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -22,10 +23,18 @@ import org.springframework.web.bind.annotation.RestController;
   "idor.hints.idorDiffAttributes3"
 })
 public class IDORDiffAttributes implements AssignmentEndpoint {
+  private final LessonSession lessonSession;
+
+  public IDORDiffAttributes(LessonSession lessonSession) {
+    this.lessonSession = lessonSession;
+  }
 
   @PostMapping("/IDOR/diff-attributes")
   @ResponseBody
   public AttackResult completed(@RequestParam String attributes) {
+    if (lessonSession.getValue("idor-authenticated-user-id") == null) {
+      return failed(this).feedback("idor.diff.failure").build();
+    }
     attributes = attributes.trim();
     String[] diffAttribs = attributes.split(",");
     if (diffAttribs.length < 2) {

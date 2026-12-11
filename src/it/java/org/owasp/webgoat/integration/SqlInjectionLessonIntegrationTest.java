@@ -38,19 +38,19 @@ public class SqlInjectionLessonIntegrationTest extends IntegrationTest {
     Map<String, Object> params = new HashMap<>();
     params.clear();
     params.put("query", sql_2);
-      checkAssignment(webGoatUrlConfig.url("SqlInjection/attack2"), params, true);
+      checkAssignment(webGoatUrlConfig.url("SqlInjection/attack2"), params, false);
 
     params.clear();
     params.put("query", sql_3);
-      checkAssignment(webGoatUrlConfig.url("SqlInjection/attack3"), params, true);
+      checkAssignment(webGoatUrlConfig.url("SqlInjection/attack3"), params, false);
 
     params.clear();
     params.put("query", sql_4_add);
-      checkAssignment(webGoatUrlConfig.url("SqlInjection/attack4"), params, true);
+      checkAssignment(webGoatUrlConfig.url("SqlInjection/attack4"), params, false);
 
     params.clear();
     params.put("query", sql_5);
-      checkAssignment(webGoatUrlConfig.url("SqlInjection/attack5"), params, true);
+      checkAssignment(webGoatUrlConfig.url("SqlInjection/attack5"), params, false);
 
     params.clear();
     params.put("operator", sql_9_operator);

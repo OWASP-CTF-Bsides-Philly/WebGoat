@@ -139,7 +139,7 @@ public class CryptoIntegrationTest extends IntegrationTest {
     params.clear();
     params.put("modulus", modulus);
     params.put("signature", signature);
-      checkAssignment(webGoatUrlConfig.url("crypto/signing/verify"), params, true);
+      checkAssignment(webGoatUrlConfig.url("crypto/signing/verify"), params, false);
   }
 
   private void checkAssignmentDefaults() {

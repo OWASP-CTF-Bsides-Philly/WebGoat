@@ -8,7 +8,7 @@ import static org.owasp.webgoat.container.assignments.AttackResultBuilder.failed
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.informationMessage;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.success;
 
-import org.apache.commons.lang3.StringUtils;
+import jakarta.servlet.http.HttpSession;
 import org.owasp.webgoat.container.CurrentUsername;
 import org.owasp.webgoat.container.assignments.AssignmentEndpoint;
 import org.owasp.webgoat.container.assignments.AttackResult;
@@ -39,7 +39,9 @@ public class MailAssignment implements AssignmentEndpoint {
   @PostMapping("/WebWolf/mail/send")
   @ResponseBody
   public AttackResult sendEmail(
-      @RequestParam String email, @CurrentUsername String webGoatUsername) {
+      @RequestParam String email,
+      @CurrentUsername String webGoatUsername,
+      HttpSession session) {
     String username = email.substring(0, email.indexOf("@"));
     if (username.equalsIgnoreCase(webGoatUsername)) {
       Email mailEvent =
@@ -48,7 +50,7 @@ public class MailAssignment implements AssignmentEndpoint {
               .title("Test messages from WebWolf")
               .contents(
                   "This is a test message from WebWolf, your unique code is: "
-                      + StringUtils.reverse(username))
+                      + WebWolfCode.issue(session))
               .sender("webgoat@owasp.org")
               .build();
       try {
@@ -70,8 +72,8 @@ public class MailAssignment implements AssignmentEndpoint {
 
   @PostMapping("/WebWolf/mail")
   @ResponseBody
-  public AttackResult completed(@RequestParam String uniqueCode, @CurrentUsername String username) {
-    if (uniqueCode.equals(StringUtils.reverse(username))) {
+  public AttackResult completed(@RequestParam String uniqueCode, HttpSession session) {
+    if (WebWolfCode.matches(session, uniqueCode)) {
       return success(this).build();
     } else {
       return failed(this).feedbackArgs("webwolf.code_incorrect").feedbackArgs(uniqueCode).build();

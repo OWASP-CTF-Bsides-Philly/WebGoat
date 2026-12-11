@@ -111,8 +111,11 @@ public class ResetLinkAssignment implements AssignmentEndpoint {
       return modelAndView;
     }
     String resetLink = form.getResetLink();
-    String targetEmail = resetLink == null ? null : resetLinkToEmail.remove(resetLink);
-    if (targetEmail == null) {
+    String targetEmail = resetLink == null ? null : resetLinkToEmail.get(resetLink);
+    int separator = targetEmail == null ? -1 : targetEmail.indexOf('@');
+    if (separator <= 0
+        || !targetEmail.substring(0, separator).equalsIgnoreCase(username)
+        || !resetLinkToEmail.remove(resetLink, targetEmail)) {
       modelAndView.setViewName(VIEW_FORMATTER.formatted("password_link_not_found"));
       return modelAndView;
     }

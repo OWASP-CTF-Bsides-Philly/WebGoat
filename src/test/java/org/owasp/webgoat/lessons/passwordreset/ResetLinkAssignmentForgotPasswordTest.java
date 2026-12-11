@@ -63,9 +63,11 @@ class ResetLinkAssignmentForgotPasswordTest {
     form.setPassword("delivered-secret");
     var binding = new BeanPropertyBindingResult(form, "form");
     ResetLinkAssignment reset = new ResetLinkAssignment();
-    assertTrue(reset.changePassword(form, binding, "testuser").getViewName().endsWith("success.html"));
-    assertTrue(reset.login("delivered-secret", ResetLinkAssignment.TOM_EMAIL, "testuser").isLessonCompleted());
-    assertFalse(ResetLinkAssignment.resetLinkToEmail.containsKey(link));
     assertTrue(reset.changePassword(form, binding, "testuser").getViewName().endsWith("password_link_not_found.html"));
+    assertTrue(ResetLinkAssignment.resetLinkToEmail.containsKey(link));
+    assertTrue(reset.changePassword(form, binding, "tom").getViewName().endsWith("success.html"));
+    assertTrue(reset.login("delivered-secret", ResetLinkAssignment.TOM_EMAIL, "tom").isLessonCompleted());
+    assertFalse(ResetLinkAssignment.resetLinkToEmail.containsKey(link));
+    assertTrue(reset.changePassword(form, binding, "tom").getViewName().endsWith("password_link_not_found.html"));
   }
 }

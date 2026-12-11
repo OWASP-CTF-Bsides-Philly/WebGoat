@@ -6,7 +6,6 @@ package org.owasp.webgoat.lessons.passwordreset;
 
 import static java.util.Optional.of;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.informationMessage;
-import static org.owasp.webgoat.container.assignments.AttackResultBuilder.success;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,8 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 public class SecurityQuestionAssignment implements AssignmentEndpoint {
-
-  private final TriedQuestions triedQuestions;
 
   private static Map<String, String> questions;
 
@@ -73,20 +70,11 @@ public class SecurityQuestionAssignment implements AssignmentEndpoint {
     questions.put("What is your favorite color?", "Can easily be guessed.");
   }
 
-  public SecurityQuestionAssignment(TriedQuestions triedQuestions) {
-    this.triedQuestions = triedQuestions;
-  }
-
   @PostMapping("/PasswordReset/SecurityQuestions")
   @ResponseBody
   public AttackResult completed(@RequestParam String question) {
     var answer = of(questions.get(question));
-    if (answer.isPresent()) {
-      triedQuestions.incr(question);
-      if (triedQuestions.isComplete()) {
-        return success(this).output("<b>" + answer + "</b>").build();
-      }
-    }
+    // Enumerating weak questions must not complete an account recovery challenge.
     return informationMessage(this)
         .feedback("password-questions-one-successful")
         .output(answer.orElse("Unknown question, please try again..."))
