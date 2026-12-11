@@ -84,6 +84,6 @@ class AccessControlIntegrationTest extends IntegrationTest {
 
   private void assignment1() {
     var params = Map.of("hiddenMenu1", "Users", "hiddenMenu2", "Config");
-      checkAssignment(webGoatUrlConfig.url("access-control/hidden-menu"), params, true);
+      checkAssignment(webGoatUrlConfig.url("access-control/hidden-menu"), params, false);
   }
 }

@@ -33,6 +33,12 @@ import org.springframework.web.bind.annotation.RestController;
 })
 @Slf4j
 public class SigningAssignment implements AssignmentEndpoint {
+  private final KeyPair verificationKeyPair;
+
+  public SigningAssignment() throws NoSuchAlgorithmException, InvalidAlgorithmParameterException {
+    // Keep the verification key separate from the practice key shown by getprivate.
+    verificationKeyPair = CryptoUtil.generateKeyPair();
+  }
 
   @RequestMapping(path = "/crypto/signing/getprivate", produces = MediaType.TEXT_HTML_VALUE)
   @ResponseBody
@@ -44,7 +50,6 @@ public class SigningAssignment implements AssignmentEndpoint {
       KeyPair keyPair = CryptoUtil.generateKeyPair();
       privateKey = CryptoUtil.getPrivateKeyInPEM(keyPair);
       request.getSession().setAttribute("privateKeyString", privateKey);
-      request.getSession().setAttribute("keyPair", keyPair);
     }
     return privateKey;
   }
@@ -56,8 +61,7 @@ public class SigningAssignment implements AssignmentEndpoint {
 
     String tempModulus =
         modulus; /* used to validate the modulus of the public key but might need to be corrected */
-    KeyPair keyPair = (KeyPair) request.getSession().getAttribute("keyPair");
-    RSAPublicKey rsaPubKey = (RSAPublicKey) keyPair.getPublic();
+    RSAPublicKey rsaPubKey = (RSAPublicKey) verificationKeyPair.getPublic();
     if (tempModulus.length() == 512) {
       tempModulus = "00".concat(tempModulus);
     }
@@ -67,7 +71,7 @@ public class SigningAssignment implements AssignmentEndpoint {
       return failed(this).feedback("crypto-signing.modulusnotok").build();
     }
     /* orginal modulus must be used otherwise the signature would be invalid */
-    if (CryptoUtil.verifyMessage(modulus, signature, keyPair.getPublic())) {
+    if (CryptoUtil.verifyMessage(modulus, signature, verificationKeyPair.getPublic())) {
       return success(this).feedback("crypto-signing.success").build();
     } else {
       log.warn("signature incorrect");

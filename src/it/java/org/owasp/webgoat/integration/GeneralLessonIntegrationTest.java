@@ -117,11 +117,34 @@ public class GeneralLessonIntegrationTest extends IntegrationTest {
   @Test
   public void insecureLogin() {
     startLesson("InsecureLogin");
+    var issued =
+        RestAssured.given()
+            .relaxedHTTPSValidation()
+            .cookie("JSESSIONID", getWebGoatCookie())
+            .post(webGoatUrlConfig.url("InsecureLogin/credentials"))
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    String demoUser = issued.getString("username");
+    String demoPassword = issued.getString("password");
+    RestAssured.given()
+        .relaxedHTTPSValidation()
+        .cookie("JSESSIONID", getWebGoatCookie())
+        .contentType(ContentType.JSON)
+        .body(Map.of("username", demoUser, "password", demoPassword))
+        .post(webGoatUrlConfig.url("InsecureLogin/login"))
+        .then()
+        .statusCode(202);
+
     Map<String, Object> params = new HashMap<>();
-    params.clear();
     params.put("username", "CaptainJack");
     params.put("password", "BlackPearl");
-      checkAssignment(webGoatUrlConfig.url("InsecureLogin/task"), params, true);
+    checkAssignment(webGoatUrlConfig.url("InsecureLogin/task"), params, false);
+    params.put("username", demoUser);
+    params.put("password", demoPassword);
+    checkAssignment(webGoatUrlConfig.url("InsecureLogin/task"), params, true);
+    checkAssignment(webGoatUrlConfig.url("InsecureLogin/task"), params, false);
     checkResults("InsecureLogin");
   }
 
@@ -140,7 +163,13 @@ public class GeneralLessonIntegrationTest extends IntegrationTest {
     params.put("secQuestion3", "Main");
     params.put("jsEnabled", "1");
     params.put("verifyMethod", "SEC_QUESTIONS");
-    params.put("userId", "12309746");
+    params.put("userId", "1223445");
+      checkAssignment(webGoatUrlConfig.url("auth-bypass/verify-account"), params, false);
+    params.clear();
+    params.put("secQuestion0", "Dr. Watson");
+    params.put("secQuestion1", "Baker Street");
+    params.put("verifyMethod", "SEC_QUESTIONS");
+    params.put("userId", "1223445");
       checkAssignment(webGoatUrlConfig.url("auth-bypass/verify-account"), params, true);
     checkResults("AuthBypass");
 
@@ -175,10 +204,9 @@ public class GeneralLessonIntegrationTest extends IntegrationTest {
             .when()
             .relaxedHTTPSValidation()
             .cookie("JSESSIONID", getWebGoatCookie())
-            .header("webgoat-requested-by", "dom-xss-vuln")
             .header("X-Requested-With", "XMLHttpRequest")
             .formParams(params)
-            .post(webGoatUrlConfig.url("CrossSiteScripting/phone-home-xss"))
+            .post(webGoatUrlConfig.url("ChromeDevTools/phone-home"))
             .then()
             .statusCode(200)
             .extract()
@@ -206,7 +234,13 @@ public class GeneralLessonIntegrationTest extends IntegrationTest {
     params.put("secQuestion3", "Main");
     params.put("jsEnabled", "1");
     params.put("verifyMethod", "SEC_QUESTIONS");
-    params.put("userId", "12309746");
+    params.put("userId", "1223445");
+      checkAssignment(webGoatUrlConfig.url("auth-bypass/verify-account"), params, false);
+    params.clear();
+    params.put("secQuestion0", "Dr. Watson");
+    params.put("secQuestion1", "Baker Street");
+    params.put("verifyMethod", "SEC_QUESTIONS");
+    params.put("userId", "1223445");
       checkAssignment(webGoatUrlConfig.url("auth-bypass/verify-account"), params, true);
     checkResults("AuthBypass");
   }

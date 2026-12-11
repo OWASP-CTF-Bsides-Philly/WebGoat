@@ -53,7 +53,7 @@ public class PasswordResetLessonIntegrationTest extends IntegrationTest {
       checkAssignment(
               webGoatUrlConfig.url("PasswordReset/questions"),
         Map.of("username", "tom", "securityQuestion", "purple"),
-        true);
+        false);
   }
 
   public void assignment5() {
@@ -64,7 +64,7 @@ public class PasswordResetLessonIntegrationTest extends IntegrationTest {
       checkAssignment(
               webGoatUrlConfig.url("PasswordReset/SecurityQuestions"),
         Map.of("question", "What is your favorite color?"),
-        true);
+        false);
   }
 
   public void solveAssignment() {

@@ -9,6 +9,7 @@ import static org.owasp.webgoat.container.assignments.AttackResultBuilder.succes
 
 import java.util.HashMap;
 import java.util.Map;
+import org.owasp.webgoat.container.CurrentUsername;
 import org.owasp.webgoat.container.assignments.AssignmentEndpoint;
 import org.owasp.webgoat.container.assignments.AssignmentHints;
 import org.owasp.webgoat.container.assignments.AttackResult;
@@ -46,8 +47,16 @@ public class IDORLogin implements AssignmentEndpoint {
 
   @PostMapping("/IDOR/login")
   @ResponseBody
-  public AttackResult completed(@RequestParam String username, @RequestParam String password) {
+  public AttackResult completed(
+      @RequestParam String username,
+      @RequestParam String password,
+      @CurrentUsername String currentUsername) {
     initIDORInfo();
+
+    // The lesson's demo identity must belong to the authenticated platform user.
+    if (!username.equals(currentUsername)) {
+      return failed(this).feedback("idor.login.failure").build();
+    }
 
     if (idorUserInfo.containsKey(username)) {
       if ("tom".equals(username) && idorUserInfo.get("tom").get("password").equals(password)) {
