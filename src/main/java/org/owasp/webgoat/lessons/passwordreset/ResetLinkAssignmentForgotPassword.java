@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClientException;
 
 /**
  * Part of the password reset assignment. Used to send the e-mail.
@@ -31,16 +32,19 @@ public class ResetLinkAssignmentForgotPassword implements AssignmentEndpoint {
   private final RestTemplate restTemplate;
   private final String webGoatHost;
   private final String webGoatPort;
+  private final String webWolfURL;
   private final String webWolfMailURL;
 
   public ResetLinkAssignmentForgotPassword(
       RestTemplate restTemplate,
       @Value("${webgoat.host}") String webGoatHost,
       @Value("${webgoat.port}") String webGoatPort,
+      @Value("${webwolf.url}") String webWolfURL,
       @Value("${webwolf.mail.url}") String webWolfMailURL) {
     this.restTemplate = restTemplate;
     this.webGoatHost = webGoatHost;
     this.webGoatPort = webGoatPort;
+    this.webWolfURL = webWolfURL;
     this.webWolfMailURL = webWolfMailURL;
   }
 
@@ -48,6 +52,9 @@ public class ResetLinkAssignmentForgotPassword implements AssignmentEndpoint {
   @ResponseBody
   public AttackResult sendPasswordResetLink(
       @RequestParam String email, HttpServletRequest request) {
+    // Keep the WebWolf lesson's observable callback, but use an inert identifier unrelated
+    // to any redeemable reset token. This is sent only to the configured training companion.
+    sendInertLessonCallback();
     String host = request.getHeader(HttpHeaders.HOST);
     String trustedHost = webGoatHost + ":" + webGoatPort;
     boolean localAlias =
@@ -66,6 +73,15 @@ public class ResetLinkAssignmentForgotPassword implements AssignmentEndpoint {
     ResetLinkAssignment.resetLinks.add(resetLink);
 
     return success(this).feedback("email.send").feedbackArgs(email).build();
+  }
+
+  private void sendInertLessonCallback() {
+    try {
+      restTemplate.getForEntity(
+          webWolfURL + "/PasswordReset/reset/reset-password/" + UUID.randomUUID(), Void.class);
+    } catch (RestClientException ignored) {
+      // The request logger records the callback even if no page is served there.
+    }
   }
 
   private void sendMailToUser(String email, String host, String resetLink) {
